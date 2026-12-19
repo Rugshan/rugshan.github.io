@@ -1,0 +1,65 @@
+*, ::before, ::after { box-sizing: border-box; }
+* { margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font: 400 var(--text-body) / 1.6 var(--font);
+  -webkit-font-smoothing: antialiased;
+  /* Leaves room for the console strip. */
+  padding-bottom: 3.25rem;
+}
+h1, h2 {
+  font-weight: var(--head-weight);
+  font-stretch: var(--head-width);
+  letter-spacing: var(--head-tracking);
+  text-wrap: balance;
+}
+h2 { font-size: var(--text-title); line-height: 1.12; max-width: 22ch; }
+h3 { font-size: var(--text-subtitle); font-weight: 650; line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance; }
+p, dd { text-wrap: pretty; }
+img { display: block; max-width: 100%; height: auto; }
+ul, ol, dl, dd { padding: 0; margin: 0; list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.28em; }
+a:hover { background: var(--highlight); color: var(--on-highlight); text-decoration-color: transparent; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+
+main, .page-width { max-width: 100rem; margin-inline: auto; padding-inline: var(--page-edge); }
+main > section { padding-top: var(--section-gap); }
+.lead { font-size: var(--text-lead); color: var(--support); max-width: 52ch; }
+.support { color: var(--support); }
+.small { font-size: var(--text-small); }
+.links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; font-weight: 550; }
+.button { background: var(--ink); color: var(--page); border: 0; border-radius: 0; padding: 0.85rem 1.35rem; font-weight: 600; }
+.button:hover { background: var(--highlight); color: var(--on-highlight); }
+.button:disabled { opacity: 0.6; cursor: default; }
+.skip { position: fixed; left: 1rem; top: -5rem; z-index: 30; background: var(--highlight); color: var(--on-highlight); padding: 0.75rem 1rem; }
+.skip:focus { top: 1rem; }
+
+/* Redaction bar: the cover slides off to show the description underneath. */
+.redaction {
+  position: relative; display: inline-block; border: 0; background: none; padding: 0 0.12em;
+  font: inherit; font-stretch: inherit; letter-spacing: inherit; line-height: 1.05; text-align: left; color: transparent;
+}
+.redaction::before, .redaction::after {
+  content: ''; position: absolute; inset: 0.02em 0 -0.13em; transition: transform 0.5s var(--slide);
+}
+.redaction::before { background: var(--highlight); transform: scaleX(0); transform-origin: left; }
+.redaction::after { background: var(--bar); transform-origin: right; }
+.redaction span { position: relative; z-index: 1; visibility: hidden; color: var(--on-highlight); }
+.redaction:hover::after { opacity: 0.86; }
+.redaction[aria-expanded='true']::before { transform: none; }
+.redaction[aria-expanded='true']::after { transform: scaleX(0); }
+.redaction[aria-expanded='true'] span { visibility: visible; transition: visibility 0s 0.22s; }
+
+/* The new theme is drawn across the page like a bar. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: sweep 0.65s var(--slide); }
+@keyframes sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { transition: none !important; animation: none !important; }
+}

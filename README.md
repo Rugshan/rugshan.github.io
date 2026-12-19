@@ -1,12 +1,13 @@
 # Rugshan's Portfolio
 
-A modern portfolio website built with Astro and Tailwind CSS.
+The source for [rugshan.dev](https://rugshan.dev), built with Astro and plain CSS.
 
 ## 🚀 Features
 
-- **Modern Stack**: Built with Astro and Tailwind CSS
+- **Redacted case studies**: Client names are covered, and opening a bar shows what can be shared
+- **Interactive**: A migration demo, a savings calculator and a console on every page
 - **Responsive Design**: Works perfectly on all devices
-- **Dark Mode**: Toggle between light and dark themes
+- **Themes**: Dark by default, with a light theme and three highlighter colours
 - **SEO Optimized**: Meta tags, sitemap, and structured data
 - **Fast Performance**: Static site generation for optimal speed
 
@@ -76,32 +77,18 @@ This site is automatically deployed to GitHub Pages using GitHub Actions.
 
 ```
 src/
-├── components/     # Astro components
-├── layouts/        # Page layouts
-├── pages/          # Route pages
-└── styles/         # Global styles
-
-public/
-├── images/         # Static images
-└── favicon.ico     # Favicon files
+├── assets/         # Images Astro optimizes
+├── components/     # Page sections and interactive parts
+├── layouts/        # Page layout
+├── pages/          # Home page and 404
+├── scripts/        # Theme and redaction behaviour
+└── styles/         # design.css (the design system) and base.css
 ```
 
 ## 🎨 Customization
 
-### Colors
-The site uses a custom color palette defined in `src/layouts/Layout.astro`:
-- Primary colors: Blue shades
-- Dark mode: Custom dark palette
-
-### Content
-Update the following files to customize your content:
-- `src/components/Hero.astro` - Hero section
-- `src/components/Experience.astro` - Work experience and education
-- `src/components/Projects.astro` - Project showcase
-- `src/components/Skills.astro` - Skills and technologies
-- `src/components/Certifications.astro` - Certifications
-- `src/components/Interests.astro` - Personal interests
-- `src/components/Contact.astro` - Contact information
+- **Colours, fonts and spacing**: `src/styles/design.css`
+- **Content**: the section components in `src/components/`
 
 ## 📝 License
 

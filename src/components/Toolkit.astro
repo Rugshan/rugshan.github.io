@@ -1,0 +1,44 @@
+---
+import ExternalLink from './ExternalLink.astro';
+const tools = [
+  { name: 'Salesforce', list: 'Apex, Lightning Web Components, OmniStudio, Flows, Experience Cloud, Visualforce, Public Sector Solutions' },
+  { name: 'Data', list: 'PostgreSQL, SQL Server, MySQL, Python, data modelling, large-scale migration' },
+  { name: 'Cloud and delivery', list: 'AWS Lambda, API Gateway, S3 and IAM, Azure DevOps, Copado, Git, CI/CD, REST APIs, SAML single sign-on' },
+  { name: 'Web', list: 'JavaScript, TypeScript, React, Next.js, Astro, HTML, CSS, accessibility' },
+];
+const certifications = [
+  { issuer: 'Salesforce', names: ['Platform Developer I', 'OmniStudio Developer', 'Administrator', 'AI Specialist', 'AI Associate'] },
+  { issuer: 'DevOps', names: ['Gearset Fundamentals', 'Copado Fundamentals I and II', 'Salesforce DevOps Fundamentals'] },
+];
+---
+
+<section id="toolkit">
+  <h2>What I work with</h2>
+  <div class="columns">
+    <dl>
+      {tools.map(({ name, list }) => <div><dt>{name}</dt><dd>{list}</dd></div>)}
+    </dl>
+    <div>
+      <h3>Certifications</h3>
+      {certifications.map(({ issuer, names }) => (
+        <div class="group">
+          <h4>{issuer}</h4>
+          <ul>{names.map((name) => <li>{name}</li>)}</ul>
+        </div>
+      ))}
+      <p class="links"><ExternalLink href="https://www.salesforce.com/trailblazer/rugshan">See my Trailblazer profile</ExternalLink></p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 3rem var(--column-gap); margin-top: clamp(2rem, 4vw, 3.5rem); }
+  dl div { border-top: 1px solid var(--line); padding-block: 1.25rem; display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.25rem 1.5rem; }
+  dt, h4 { font-weight: 650; font-size: 1em; }
+  dd { color: var(--support); }
+  .group { margin-top: 1.25rem; }
+  li { color: var(--support); }
+  .links { margin-top: 1.5rem; }
+  @media (max-width: 860px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { dl div { grid-template-columns: minmax(0, 1fr); } }
+</style>
