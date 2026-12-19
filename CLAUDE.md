@@ -7,11 +7,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm ci           # Install the exact locked dependencies
 npm run dev      # Start dev server (localhost:4321)
-npm run build    # Production build into dist/ (the same command CI runs)
+npm run build    # Production build into dist/
+npm run check    # Check types and Astro templates
+npm test         # Build, then run the browser tests (first time: npx playwright install chromium)
 npm run preview  # Serve the production build locally
 ```
 
-There are no tests and no linter. `npm run build` does not check types, so also check changes in the browser.
+CI runs `check`, `test` and `build` on every pull request and before every deploy. `npm run build` alone does not check types. There is no linter.
+
+Tests live in `tests/` and run on desktop and phone sizes. They cover script errors, missing files, links, sideways scrolling, the theme toggle, the phone menu and WCAG A/AA accessibility. They load the page's third-party CDNs, so they need a network connection.
 
 ## Architecture
 
@@ -22,8 +26,9 @@ src/
 ├── pages/index.astro       # The only page; sets the section order
 ├── layouts/Layout.astro    # <head>, SEO and social tags, fonts, theme setup, global styles
 └── components/             # One component per section, plus Navigation
+tests/                      # Playwright browser tests
 public/                     # Copied to the site root as is (images, icons, robots.txt)
-.github/workflows/deploy.yml  # Builds pull requests; builds and deploys main
+.github/workflows/deploy.yml  # Checks and tests pull requests; also deploys main
 ```
 
 - **Content** lives in the arrays and markup of each section component. There is no CMS or content collection.

@@ -7,7 +7,6 @@ A modern portfolio website built with Astro and Tailwind CSS.
 - **Modern Stack**: Built with Astro and Tailwind CSS
 - **Responsive Design**: Works perfectly on all devices
 - **Dark Mode**: Toggle between light and dark themes
-- **Smooth Animations**: AOS (Animate On Scroll) integration
 - **SEO Optimized**: Meta tags, sitemap, and structured data
 - **Fast Performance**: Static site generation for optimal speed
 
@@ -15,7 +14,7 @@ A modern portfolio website built with Astro and Tailwind CSS.
 
 ### Prerequisites
 
-- Node.js 18+ 
+- Node.js 24 (the version CI uses)
 - npm or yarn
 
 ### Local Development
