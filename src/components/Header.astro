@@ -1,0 +1,55 @@
+---
+const links = [
+  { name: 'Work', href: '/#work' },
+  { name: 'Career', href: '/#record' },
+  { name: 'Projects', href: '/#projects' },
+  { name: 'About', href: '/#about' },
+  { name: 'Contact', href: '/#contact' },
+];
+---
+
+<header>
+  <div class="page-width">
+    <a class="name" href="/">Rugshan “Rug” Gnanandram</a>
+    <nav aria-label="Main">
+      {links.map(({ name, href }) => <a href={href}>{name}</a>)}
+    </nav>
+    <div class="tools">
+      <button type="button" class="console-toggle" id="console-button" aria-label="Open the console" title="Console" aria-expanded="false" aria-controls="console-panel">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 4.5 8.5 10 3 15.5M10.5 15.5H17" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
+      </button>
+      <button type="button" id="theme-toggle" aria-label="Switch to light theme">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="M10 1.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { otherTheme, setTheme } from '../scripts/theme';
+
+  const toggle = document.getElementById('theme-toggle')!;
+  const label = () => toggle.setAttribute('aria-label', `Switch to ${otherTheme()} theme`);
+  toggle.addEventListener('click', () => setTheme(otherTheme()));
+  document.addEventListener('designchange', label);
+  label();
+</script>
+
+<style>
+  header { position: sticky; top: 0; z-index: 10; background: var(--page); border-bottom: 1px solid var(--line); }
+  .page-width { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0.25rem 1.75rem; padding-block: 0.6rem; }
+  .name { font-weight: 700; line-height: 1.2; font-stretch: var(--head-width); letter-spacing: -0.015em; text-decoration: none; justify-self: start; }
+  nav { display: flex; gap: 1.5rem; font-size: var(--text-small); }
+  nav a { text-decoration: none; padding-block: 0.4rem; }
+  .tools { display: flex; }
+  button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; background: none; }
+  button:hover, button[aria-expanded='true'] { background: var(--highlight); color: var(--on-highlight); }
+  #theme-toggle svg { transition: transform 0.5s var(--slide); }
+  :global([data-theme='light']) #theme-toggle svg { transform: rotate(180deg); }
+  @media (max-width: 640px) {
+    .page-width { grid-template-columns: 1fr auto; column-gap: 0.25rem; padding-block: 0.25rem 0.5rem; }
+    nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-between; gap: 0.75rem; }
+    .tools { margin-right: -0.7rem; }
+    .name { font-size: 0.95rem; }
+  }
+</style>

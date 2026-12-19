@@ -1,0 +1,10 @@
+---
+interface Props {
+  /** What can be shared. Never put the client's real name here: it would be in the page's code. */
+  reveals: string;
+  label?: string;
+}
+const { reveals, label = 'Client name withheld. Show what can be shared' } = Astro.props;
+---
+
+<button type="button" class="redaction" aria-expanded="false" aria-label={label} data-label={label}><span>{reveals}</span></button>

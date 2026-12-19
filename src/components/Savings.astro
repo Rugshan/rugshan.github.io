@@ -1,0 +1,88 @@
+---
+// A small taste of the calculators on moneybyrug.com.
+---
+
+<div class="savings">
+  <p class="result" aria-live="polite">Saving <strong id="say-monthly">$300</strong> a month for <strong id="say-years">25 years</strong> could grow to <mark id="say-total">$178,653</mark></p>
+  <p class="scale small support" id="savings-scale" aria-hidden="true">$250,000</p>
+  <div class="bars" id="savings-bars" aria-hidden="true"></div>
+  <p class="key small support"><span class="saved"></span>What you put in<span class="grown"></span>Growth</p>
+  <div class="inputs">
+    <label>Each month<input type="range" id="monthly" min="50" max="1500" step="50" value="300" /></label>
+    <label>For how long<input type="range" id="years" min="5" max="40" step="1" value="25" /></label>
+  </div>
+  <p class="small support">An illustration that assumes 5% growth a year, compounded monthly, before inflation, fees and taxes. It isn’t financial advice.</p>
+</div>
+
+<script>
+  const RATE = 0.05;
+  const BARS = 40;
+  const element = (id: string) => document.getElementById(id)!;
+  const monthly = element('monthly') as HTMLInputElement;
+  const years = element('years') as HTMLInputElement;
+  const dollars = (amount: number) =>
+    amount.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
+
+  /** Value after a number of years of end-of-month deposits. */
+  const valueAfter = (deposit: number, length: number) => {
+    const rate = RATE / 12;
+    return (deposit * ((1 + rate) ** (length * 12) - 1)) / rate;
+  };
+
+  /** The next round number up: 1, 2.5 or 5 followed by zeros. */
+  const roundUp = (amount: number) => {
+    const unit = 10 ** Math.floor(Math.log10(amount));
+    return [1, 2.5, 5, 10].map((step) => step * unit).find((top) => top >= amount)!;
+  };
+
+  const bars = element('savings-bars');
+  bars.innerHTML = '<div><i></i><b></b></div>'.repeat(BARS);
+
+  function update() {
+    const deposit = monthly.valueAsNumber;
+    const length = years.valueAsNumber;
+    const total = valueAfter(deposit, length);
+    // Measured against the total itself, every monthly amount would draw the same chart.
+    const top = roundUp(total);
+    element('savings-scale').textContent = dollars(top);
+    element('say-monthly').textContent = dollars(deposit);
+    element('say-years').textContent = `${length} years`;
+    element('say-total').textContent = dollars(total);
+    monthly.setAttribute('aria-valuetext', `${dollars(deposit)} a month`);
+    years.setAttribute('aria-valuetext', `${length} years`);
+    Array.from(bars.children).forEach((bar, index) => {
+      const year = index + 1;
+      const shown = year <= length;
+      const saved = shown ? deposit * 12 * year : 0;
+      const value = shown ? valueAfter(deposit, year) : 0;
+      (bar as HTMLElement).hidden = !shown;
+      (bar.children[0] as HTMLElement).style.height = `${((value - saved) / top) * 100}%`;
+      (bar.children[1] as HTMLElement).style.height = `${(saved / top) * 100}%`;
+    });
+  }
+
+  monthly.addEventListener('input', update);
+  years.addEventListener('input', update);
+  update();
+</script>
+
+<style>
+  .result { font-size: var(--text-subtitle); line-height: 1.4; max-width: 32ch; min-height: 2.8em; }
+  strong, mark { font-weight: 650; font-variant-numeric: tabular-nums; }
+  mark { background: var(--highlight); color: var(--on-highlight); padding: 0 0.15em; }
+  .bars { display: flex; gap: 2px; height: clamp(9rem, 18vw, 14rem); border-block: 1px solid var(--line); }
+  .scale { margin-top: 1.25rem; margin-bottom: 0.25rem; font-variant-numeric: tabular-nums; }
+  .bars :global(div) { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+  .bars :global(div[hidden]) { display: none; }
+  .bars :global(i) { background: var(--highlight); }
+  .bars :global(b) { background: var(--support); }
+  .key { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+  .key span { width: 0.8rem; height: 0.8rem; }
+  .saved { background: var(--support); }
+  .grown { background: var(--highlight); margin-left: 1rem; }
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1.5rem 0 1.25rem; }
+  label { display: grid; gap: 0.4rem; font-weight: 550; }
+  input { appearance: none; width: 100%; height: 2rem; background: linear-gradient(var(--support), var(--support)) center / 100% 2px no-repeat; cursor: pointer; }
+  input::-webkit-slider-thumb { appearance: none; width: 0.9rem; height: 1.75rem; background: var(--ink); border: 0; border-radius: 0; }
+  input::-moz-range-thumb { width: 0.9rem; height: 1.75rem; background: var(--ink); border: 0; border-radius: 0; }
+</style>

@@ -1,0 +1,225 @@
+---
+const suggestions = ['help', 'highlight blue', 'migrate', 'lamp'];
+---
+
+<aside class="console" aria-label="Console">
+  <div class="panel" id="console-panel" hidden>
+    <div class="log" id="console-log" role="log" tabindex="0" aria-label="Console output">
+      <p>Welcome. This console changes the site for real, so have a go.</p>
+    </div>
+    <form id="console-form">
+      <label for="console-input">Command</label>
+      <span aria-hidden="true">&gt;</span>
+      <input id="console-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" />
+    </form>
+  </div>
+  <div class="strip">
+    <button type="button" class="console-toggle" id="console-toggle" aria-expanded="false" aria-controls="console-panel"><span aria-hidden="true">&gt;_</span> Console</button>
+    <span class="try">Try</span>
+    {suggestions.map((command) => <button type="button" class="suggestion" data-command={command}>{command}</button>)}
+  </div>
+</aside>
+
+<button type="button" class="lamp" id="lamp" hidden aria-label="Pull the lamp cord to switch theme">
+  <svg viewBox="0 0 80 190" width="80" height="190" aria-hidden="true">
+    <path d="M40 0v42" stroke="var(--support)" stroke-width="2"></path>
+    <path d="M28 42h24l20 38H8z" fill="var(--bar)"></path>
+    <path class="bulb" d="M28 80a12 12 0 0 0 24 0z" fill="var(--highlight)"></path>
+    <g class="cord"><path d="M60 80v70" stroke="var(--support)" stroke-width="2"></path><circle cx="60" cy="156" r="6" fill="var(--highlight)"></circle></g>
+  </svg>
+</button>
+
+<script>
+  import { ACCENTS, otherTheme, reducedMotion, setAccent, setTheme, type Accent } from '../scripts/theme';
+  import { setAllRedactions } from '../scripts/redactions';
+
+  const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const panel = element('console-panel');
+  const log = element('console-log');
+  const input = element<HTMLInputElement>('console-input');
+  // One in the header, one in the strip along the bottom.
+  const toggles = document.querySelectorAll<HTMLElement>('.console-toggle');
+  let opener = element('console-toggle');
+  const lamp = element('lamp');
+  const history: string[] = [];
+  let recall = 0;
+
+  function go(id: string, reply: string) {
+    const target = document.getElementById(id);
+    if (!target) {
+      location.href = `/#${id}`;
+      return reply;
+    }
+    target.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+    return reply;
+  }
+
+  type Command = { about?: string; run: (argument: string) => string };
+
+  // Commands without an "about" line are left out of "help", for people who like to poke around.
+  const commands: Record<string, Command> = {
+    help: {
+      about: 'list the commands',
+      run: () =>
+        Object.entries(commands)
+          .filter(([, { about }]) => about)
+          .map(([name, { about }]) => `${name.padEnd(11)}${about}`)
+          .join('\n') + '\n\nThere are a few more that aren’t listed.',
+    },
+    highlight: {
+      about: `${ACCENTS.join(', ')}: pick the highlighter`,
+      run: (colour) => {
+        if (!ACCENTS.includes(colour as Accent)) return `Pick a colour: ${ACCENTS.map((name) => `highlight ${name}`).join(', ')}`;
+        setAccent(colour as Accent);
+        return `Highlighter is now ${colour}. I’ll remember that.`;
+      },
+    },
+    theme: {
+      about: 'dark or light',
+      run: (name) => {
+        const theme = name === 'dark' || name === 'light' ? name : otherTheme();
+        setTheme(theme);
+        return `Theme is now ${theme}.`;
+      },
+    },
+    migrate: {
+      about: 'move 600,000 pretend files',
+      run: () => {
+        if (!document.getElementById('migration')) return go('migration', 'Taking you to the migration.');
+        document.dispatchEvent(new Event('runmigration'));
+        return go('migration', 'Moving 600,000 files. Please don’t unplug anything.');
+      },
+    },
+    reveal: {
+      about: 'open every redaction',
+      run: () => (setAllRedactions(true) ? 'Opened. Still no names, though.' : 'There’s nothing redacted here.'),
+    },
+    redact: { about: 'cover them up again', run: () => (setAllRedactions(false) ? 'You saw nothing.' : 'There’s nothing to cover here.') },
+    lamp: {
+      about: 'switch theme the old-fashioned way',
+      run: () => {
+        lamp.hidden = !lamp.hidden;
+        return lamp.hidden ? 'Lamp put away.' : 'Lamp installed, top right. Pull the cord.';
+      },
+    },
+    whoami: { about: 'who is Rug?', run: () => 'A curious visitor with good taste in portfolios.\nAs for me: Rug. I move other people’s data by day, and point a camera at things for fun.' },
+    work: { about: 'jump to the case studies', run: () => go('work', 'Here’s the serious part.') },
+    about: { about: 'the person behind the bars', run: () => go('about', 'The fun part.') },
+    contact: { about: 'get in touch', run: () => go('contact', 'Say hi on LinkedIn.') },
+    clear: {
+      about: 'clear this console',
+      run: () => {
+        log.textContent = '';
+        return '';
+      },
+    },
+    coffee: { run: () => 'Brewing… error 418: this website is a teapot.' },
+    sudo: { run: (rest) => (rest.startsWith('hire') ? go('contact', 'Permission granted. Excellent judgment.') : 'Nice try. This has been reported to nobody.') },
+    ls: { run: () => 'work  record  projects  toolkit  about  contact  client-names.txt' },
+    cat: { run: (file) => (file === 'client-names.txt' ? '██████████\n████████████████\n███████' : 'No such file. Also, no cats.') },
+    rm: { run: () => 'I keep a rollback plan for exactly this.' },
+    exit: {
+      run: () => {
+        open(false);
+        return '';
+      },
+    },
+  };
+
+  function print(text: string, className = '') {
+    const line = document.createElement('p');
+    line.textContent = text;
+    line.className = className;
+    log.append(line);
+    return line;
+  }
+
+  function open(show: boolean) {
+    panel.hidden = !show;
+    toggles.forEach((toggle) => toggle.setAttribute('aria-expanded', String(show)));
+    if (!show) opener.focus({ preventScroll: true });
+  }
+
+  function execute(line: string) {
+    const [name = '', ...rest] = line.trim().toLowerCase().split(/\s+/);
+    if (!name) return;
+    const typed = print(`> ${line.trim()}`, 'typed');
+    const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
+    const reply = command ? command.run(rest.join(' ')) : `I don’t know “${name}”. Try help.`;
+    if (reply) print(reply);
+    // Start a long reply at its first line, not its last.
+    log.scrollTop = typed.offsetTop - log.offsetTop - 8;
+  }
+
+  toggles.forEach((toggle) =>
+    toggle.addEventListener('click', () => {
+      opener = toggle;
+      open(panel.hidden);
+      if (!panel.hidden) input.focus();
+    }),
+  );
+
+  document.querySelectorAll<HTMLElement>('.suggestion').forEach((button) =>
+    button.addEventListener('click', () => {
+      // Opening the keyboard on a phone would cover the thing that just changed, so leave the focus alone.
+      open(true);
+      execute(button.dataset.command!);
+    }),
+  );
+
+  element('console-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (input.value.trim()) history.push(input.value);
+    recall = history.length;
+    execute(input.value);
+    input.value = '';
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    recall = Math.min(history.length, Math.max(0, recall + (event.key === 'ArrowUp' ? -1 : 1)));
+    input.value = history[recall] ?? '';
+  });
+
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') open(false);
+  });
+
+  lamp.addEventListener('click', () => {
+    if (!reducedMotion()) {
+      lamp.querySelector('.cord')!.animate([{ transform: 'none' }, { transform: 'translateY(16px)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
+    }
+    setTheme(otherTheme());
+  });
+</script>
+
+<style>
+  .console { position: fixed; inset: auto 0 0; z-index: 20; background: var(--page); border-top: 1px solid var(--line); font-family: var(--font-console); font-size: 0.875rem; }
+  .strip { display: flex; align-items: center; gap: 0.25rem; padding: 0.25rem var(--page-edge); overflow-x: auto; scrollbar-width: none; }
+  .strip button { flex: none; border: 0; background: none; padding: 0.5rem 0.65rem; min-height: 2.5rem; }
+  #console-toggle { margin-left: -0.65rem; font-weight: 700; }
+  .try { color: var(--support); margin-left: 0.75rem; }
+  .suggestion { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; }
+  .strip button:hover, #console-toggle[aria-expanded='true'] { background: var(--highlight); color: var(--on-highlight); }
+  .strip button:focus-visible { outline-offset: -3px; }
+  .strip button:hover:focus-visible, #console-toggle[aria-expanded='true']:focus-visible { outline-color: var(--on-highlight); }
+  .panel { border-bottom: 1px solid var(--line); }
+  .panel:not([hidden]) { animation: rise 0.3s var(--slide); }
+  @keyframes rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+  .log { height: min(15rem, 38vh); overflow-y: auto; padding: 1rem var(--page-edge); line-height: 1.55; }
+  .log:focus-visible { outline-offset: -3px; }
+  .log :global(p) { white-space: pre-wrap; max-width: 90ch; }
+  .log :global(.typed) { color: var(--support); margin-top: 0.6rem; }
+  form { display: flex; align-items: center; gap: 0.6rem; padding: 0 var(--page-edge) 0.5rem; }
+  form label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Phones zoom in on fields with text smaller than 16px. */
+  input { flex: 1; min-width: 0; font-size: 1rem; height: 2.5rem; background: none; border: 0; border-bottom: 1px solid var(--support); caret-color: var(--highlight); }
+  input:focus-visible { outline: none; border-bottom: 3px solid var(--focus); }
+  .lamp { position: fixed; top: 3.4rem; right: calc(var(--page-edge) + 4rem); z-index: 9; border: 0; background: none; padding: 0; transform-origin: top; }
+  .lamp:not([hidden]) { animation: drop 0.6s var(--slide); }
+  @keyframes drop { from { transform: translateY(-100%); } to { transform: none; } }
+  .bulb { opacity: 0; }
+  :global([data-theme='light']) .bulb { opacity: 1; }
+  @media (max-width: 640px) { .lamp { right: 0.25rem; top: 6rem; } .lamp svg { width: 48px; height: 114px; } .try { margin-left: 0.25rem; } }
+</style>

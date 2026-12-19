@@ -1,0 +1,52 @@
+/*
+ * The design system. Change colours, type and spacing here and the whole site follows.
+ * To add a highlighter colour, add a pair below and its name to ACCENTS in src/scripts/theme.ts.
+ */
+:root {
+  --font: 'Archivo Variable', system-ui, sans-serif;
+  --font-console: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --head-width: 116%;
+  --head-weight: 700;
+  --head-tracking: -0.028em;
+
+  --text-hero: clamp(2.2rem, 6.3vw, 5.5rem);
+  --text-title: clamp(1.75rem, 3.9vw, 3.3rem);
+  --text-subtitle: clamp(1.3rem, 2vw, 1.65rem);
+  --text-lead: clamp(1.12rem, 1.5vw, 1.35rem);
+  --text-body: 1.0625rem;
+  --text-small: 0.9375rem;
+
+  --section-gap: clamp(5.5rem, 12vw, 10.5rem);
+  --column-gap: clamp(2rem, 5vw, 5rem);
+  --page-edge: clamp(1.25rem, 5.5vw, 5.5rem);
+
+  --slide: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #151d28;
+  --ink: #eef2f6;
+  --support: #a7b4c2;
+  --line: #334253;
+  --bar: #dde5ed;
+  --on-highlight: #151d28;
+  --focus: var(--highlight);
+}
+[data-theme='light'] {
+  color-scheme: light;
+  --page: #f6f8fa;
+  --ink: #000;
+  --support: #4a5361;
+  --line: #d5dbe3;
+  --bar: #000;
+  --on-highlight: #000;
+  --focus: #000;
+}
+
+[data-theme='dark'][data-accent='yellow'] { --highlight: #ebd66a; }
+[data-theme='light'][data-accent='yellow'] { --highlight: #ffe14a; }
+[data-theme='dark'][data-accent='blue'] { --highlight: #93b9f5; }
+[data-theme='light'][data-accent='blue'] { --highlight: #bbd4ff; }
+[data-theme='dark'][data-accent='green'] { --highlight: #8fd2b0; }
+[data-theme='light'][data-accent='green'] { --highlight: #b4ebcf; }

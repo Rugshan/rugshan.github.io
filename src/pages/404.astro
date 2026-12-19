@@ -1,0 +1,17 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Redaction from '../components/Redaction.astro';
+---
+
+<Layout title="Page not found, Rugshan “Rug” Gnanandram" description="This page does not exist on rugshan.dev.">
+  <section>
+    <h1>This page has been <Redaction reveals="misplaced" label="Word withheld. Show it" /></h1>
+    <p class="lead">There is nothing at this address. Everything I can share is on the <a href="/">home page</a>.</p>
+  </section>
+</Layout>
+
+<style>
+  section { min-height: 70vh; padding-top: clamp(3rem, 8vw, 7rem); }
+  h1 { font-size: var(--text-hero); line-height: 1.12; max-width: 17ch; }
+  p { margin-top: 2.5rem; }
+</style>

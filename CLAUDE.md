@@ -15,31 +15,39 @@ npm run preview  # Serve the production build locally
 
 CI runs `check`, `test` and `build` on every pull request and before every deploy. `npm run build` alone does not check types. There is no linter.
 
-Tests live in `tests/` and run on desktop and phone sizes. They cover script errors, missing files, links, sideways scrolling, the theme toggle, the phone menu and WCAG A/AA accessibility. They load the page's third-party CDNs, so they need a network connection.
+Tests live in `tests/` and run on desktop and phone sizes. They cover script errors, missing files, links, sideways scrolling, the theme, redactions, migration demo, calculator and console, photo metadata, and WCAG A/AA accessibility in every theme and highlighter colour.
 
 ## Architecture
 
-Rug's portfolio at https://rugshan.dev: a single static page built with Astro 4 and Tailwind CSS 3, hosted on GitHub Pages.
+Rug's portfolio at https://rugshan.dev: a static site built with Astro 4 and plain CSS, hosted on GitHub Pages.
 
 ```
 src/
-├── pages/index.astro       # The only page; sets the section order
-├── layouts/Layout.astro    # <head>, SEO and social tags, fonts, theme setup, global styles
-└── components/             # One component per section, plus Navigation
+├── styles/design.css       # The design system: every colour, type size and spacing value
+├── styles/base.css         # Shared element styles, redaction bar, theme transition
+├── layouts/Layout.astro    # <head>, SEO and social tags, header, console
+├── pages/                  # index.astro (sets the section order) and 404.astro
+├── components/             # One component per section, plus shared and interactive parts
+├── scripts/                # theme.ts (theme and highlighter), redactions.ts
+└── assets/                 # Images Astro resizes and compresses
 tests/                      # Playwright browser tests
-public/                     # Copied to the site root as is (images, icons, robots.txt)
+public/                     # Copied to the site root as is (icons, robots.txt, link-preview images)
 .github/workflows/deploy.yml  # Checks and tests pull requests; also deploys main
 ```
 
 - **Content** lives in the arrays and markup of each section component. There is no CMS or content collection.
-- **`About.astro`** exists but is commented out in `index.astro`.
-- **Dark mode** is the `dark` class on `<html>`, saved in `localStorage` as `color-theme`. `Navigation.astro` handles the toggle.
+- **Design changes** start in `design.css`. Components use its variables and never hard-code a colour or font.
+- **The highlighter** marks what someone opened, selected or changed. It is not decoration.
+- **Theme and highlighter** are `data-theme` and `data-accent` on `<html>`, saved in `localStorage` as `color-theme` and `highlighter`. Dark is the default. Canvas drawings listen for the `designchange` event.
+- **Clients** are shown with `<Redaction reveals="..." />`. The text passed in is public, so it must never be the client's name.
+- **Links to other sites** use `<ExternalLink>`, which opens a new tab and adds the icon.
+- **The console** is on every page. Commands without an `about` line are hidden from `help`.
 
 ### Things to know
 
-- **Tailwind is set up twice:** through `tailwind.config.mjs`, and through the Tailwind CDN script with its own inline config in `Layout.astro`. Until one is removed, change theme colours in both.
 - **The old HTML template is still here:** `index.html`, `generic.html`, `elements.html` and `assets/` in the repo root are not part of the Astro build. Edit `src/` instead.
 - **Image paths are case-sensitive in production** but usually not on macOS, so match the file name exactly.
+- **Strip photo metadata** before adding a photo. Phone photos include where they were taken, and a test rejects them.
 
 ## Coding Standards
 

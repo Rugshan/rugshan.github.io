@@ -13,15 +13,13 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.0.0",
-    "@astrojs/tailwind": "^5.0.0",
+    "@fontsource-variable/archivo": "^5.3.1",
     "astro": "^4.0.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
-    "@tailwindcss/typography": "^0.5.10",
-    "tailwindcss": "^3.3.0",
     "typescript": "^5.9.3"
   }
 }

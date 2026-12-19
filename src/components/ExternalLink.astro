@@ -1,0 +1,15 @@
+---
+interface Props {
+  href: string;
+}
+const { href } = Astro.props;
+---
+
+<a href={href} target="_blank" rel="noopener"><slot /><span class="end">&#8288;<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2H2v8h8V7.5M7 1.5h3.5V5M10.5 1.5 5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></span><span class="hint"> (opens in a new tab)</span></a><style>
+  /* This tag follows the link directly: a line break here would show as a space after it. */
+  a { position: relative; }
+  /* Keeps the icon on the same line as the last word. */
+  .end { white-space: nowrap; }
+  svg { display: inline-block; width: 0.72em; height: 0.72em; margin-left: 0.3em; }
+  .hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

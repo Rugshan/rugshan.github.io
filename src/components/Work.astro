@@ -1,0 +1,91 @@
+---
+import { Image } from 'astro:assets';
+import jobBoard from '../assets/job-board.png';
+import Migration from './Migration.astro';
+import Redaction from './Redaction.astro';
+
+const more = [
+  {
+    year: '2026',
+    client: 'a US state government department',
+    text: 'Joined at short notice to help a set of applications reach a fixed go-live date. I rehearsed the release on a copy of production, wrote the rollback plan and ran regression testing.',
+  },
+  {
+    year: '2026',
+    client: 'a provincial public agency',
+    text: 'Took over a data migration partway through. I set up the run-book, the issues log and the field mappings that make it easy to follow and audit.',
+  },
+  {
+    year: '2025',
+    client: 'a county government',
+    text: 'Moved more than 500,000 rows out of a mix of databases and loose files, working out how the records related to each other along the way.',
+  },
+  {
+    year: '2024',
+    client: 'a regional government',
+    text: 'Turned paper and legacy forms into guided online services for eight business units, and managed the merges and releases that brought them together.',
+  },
+  {
+    year: '2024',
+    client: 'a provincial ministry',
+    text: 'Built an API that replaced manual data extracts, and a report generator that gave people the files they needed without paying for a licence each.',
+  },
+  {
+    year: '2023',
+    client: 'another provincial ministry',
+    text: 'Built parts of a licensing and case management system: online payments, single sign-on, a link to a legacy system, and mass email that stays within daily sending limits.',
+  },
+];
+---
+
+<section id="work">
+  <Migration />
+
+  <article class="board">
+    <div>
+      <h2>A job board for 60,000 registered healthcare job seekers</h2>
+      <p class="lead">For <Redaction reveals="a provincial health organization" /></p>
+    </div>
+    <figure>
+      <Image src={jobBoard} alt="The job search page, with a search box, filters and a map of Ontario where nearby jobs are grouped into numbered circles" widths={[480, 800, 1048]} sizes="(max-width: 760px) 100vw, 55vw" />
+      <figcaption class="small support">The search page, with the client’s logo removed.</figcaption>
+    </figure>
+    <div class="detail">
+      <p>People can search by map, filter by what matters to them and get alerts when something new fits. Employers register their sites, post jobs and share the work with colleagues.</p>
+      <p>I designed the data model and architecture, led the migration from the old system, and built much of the search, map and alerts. Uploaded files are stored on AWS, scanned for malware as they arrive and opened through links that expire.</p>
+      <p>When the project wrapped up, I handed it to a support team and coached them through their first release.</p>
+    </div>
+  </article>
+
+  <div class="more">
+    <h2>More work, same discretion</h2>
+    <ol>
+      {more.map(({ year, client, text }) => (
+        <li>
+          <span class="year">{year}</span>
+          <h3><Redaction reveals={client} /></h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .lead { margin-top: 1.5rem; }
+  .lead :global(.redaction) { font-weight: 600; }
+  .board { margin-top: var(--section-gap); display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(2rem, 4vw, 3.5rem) var(--column-gap); }
+  .board > div:first-child { grid-column: 1 / -1; }
+  figcaption { margin-top: 0.75rem; }
+  .detail { display: grid; gap: 1.1rem; align-content: start; max-width: 54ch; }
+  .more { margin-top: var(--section-gap); }
+  ol { margin-top: clamp(2rem, 4vw, 3.5rem); }
+  li { display: grid; grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1.35fr); gap: 0.5rem var(--column-gap); padding-block: 1.6rem; border-top: 1px solid var(--line); align-items: baseline; }
+  .year { color: var(--support); font-variant-numeric: tabular-nums; }
+  li p { max-width: 60ch; }
+  li h3 { font-size: var(--text-lead); }
+  @media (max-width: 760px) {
+    .board { grid-template-columns: minmax(0, 1fr); }
+    li { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

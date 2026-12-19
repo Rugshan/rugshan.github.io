@@ -1,0 +1,48 @@
+---
+import ExternalLink from './ExternalLink.astro';
+const roles = [
+  { title: 'Associate, Software Developer', from: 'October 2022' },
+  { title: 'Senior Associate, Salesforce Developer', from: 'December 2023' },
+  { title: 'Senior Salesforce Developer', from: 'January 2026' },
+];
+---
+
+<section id="record">
+  <h2>Trusted with more each time</h2>
+  <ol>
+    {roles.map(({ title, from }) => <li><h3>{title}</h3><p>From {from}</p></li>)}
+  </ol>
+  <p class="small support company">All at Cloud SynApps, a Salesforce consultancy in Mississauga, Ontario.</p>
+  <div class="proof">
+    <div>
+      <h3>Recognized for it</h3>
+      <p>I received Cloud SynApps’ Exemplary Performance Award for the third quarter of 2023 and again for the second quarter of 2025. You can read what it’s like to work with me in the <ExternalLink href="https://www.linkedin.com/in/rugshan/">recommendations on my LinkedIn</ExternalLink>.</p>
+    </div>
+    <div>
+      <h3>Passing it on</h3>
+      <p>I review code, mentor teammates, help train new graduates and interview developers. This year I gave two talks to colleagues about moving large numbers of files and migrating data, and turned my templates into guides other projects can use.</p>
+    </div>
+    <div>
+      <h3>Where it started</h3>
+      <p>I have a Bachelor of Engineering in Computer Engineering from Toronto Metropolitan University, then called Ryerson. I graduated in 2022, made the Dean’s List, and won a Ryerson Engineering Day award with my capstone team.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(2.5rem, 5vw, 4rem); align-items: start; gap: 0.35rem; }
+  /* Each role stands a step higher than the last. */
+  li { border-top: 0.6rem solid var(--bar); padding: 1.25rem 1.5rem 0 0; }
+  li:nth-child(1) { margin-top: 5rem; }
+  li:nth-child(2) { margin-top: 2.5rem; }
+  li:nth-child(3) { border-color: var(--highlight); }
+  li p { color: var(--support); margin-top: 0.3rem; }
+  .company { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  .proof { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem var(--column-gap); margin-top: clamp(3rem, 6vw, 5rem); }
+  .proof p { margin-top: 0.6rem; max-width: 46ch; }
+  @media (max-width: 860px) {
+    ol, .proof { grid-template-columns: minmax(0, 1fr); }
+    ol { gap: 1.5rem; }
+    li:nth-child(n) { margin-top: 0; }
+  }
+</style>

@@ -1,0 +1,120 @@
+---
+import Redaction from './Redaction.astro';
+
+const steps = [
+  { title: 'Gather', text: 'Restored the old PostgreSQL and SQL Server databases to a staging area, alongside files held in Azure Storage.' },
+  { title: 'Reshape', text: 'Kept every transformation in SQL, so the client’s data scientists could check the results with me each day.' },
+  { title: 'Move', text: 'Loaded records and files into Salesforce with Python tools I wrote against its REST API.' },
+];
+---
+
+<article id="migration">
+  <h2>600,000 files moved in about two days, not a projected hundred</h2>
+  <p class="lead">For <Redaction reveals="a federal government program" /></p>
+
+  <div class="race">
+    <div>
+      <p class="label"><strong>Standard upload</strong><span id="standard-count">12,000 files</span></p>
+      <canvas id="standard" role="img" aria-label="After two days, the standard upload would have moved about 2 percent of the files."></canvas>
+    </div>
+    <div>
+      <p class="label"><strong>The uploader I wrote</strong><span id="custom-count">600,000 files</span></p>
+      <canvas id="custom" role="img" aria-label="After two days, the uploader I wrote had moved all 600,000 files."></canvas>
+    </div>
+  </div>
+  <div class="controls">
+    <button type="button" class="button" id="run-migration">Run the two days</button>
+    <p class="small support">Each square is 1,000 files, and the highlighted ones moved last. This is a simulation. The standard upload uses our projection of 100 days, the low end of the estimate.</p>
+  </div>
+
+  <div class="story">
+    <p>The new system had to go live less than a month after we first got access to the data. At the projected speed, the files alone would have taken more than three months.</p>
+    <p>So I wrote an uploader that kept dozens of uploads running at once on one very busy machine, and it finished in about two days. All 1.2 TB made it across in time for launch, and I supported the team using it full-time for the month that followed.</p>
+  </div>
+
+  <ol>
+    {steps.map(({ title, text }) => <li><h3>{title}</h3><p>{text}</p></li>)}
+  </ol>
+</article>
+
+<script>
+  import { designValue, reducedMotion } from '../scripts/theme';
+
+  const TOTAL = 600;
+  const COLUMNS = 30;
+  const STANDARD = 12; // Two days of a 100-day upload is 2% of the files.
+  const JUST_MOVED = 12;
+
+  const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const button = element<HTMLButtonElement>('run-migration');
+  let progress = 1;
+
+  function draw(id: string, share: number) {
+    const canvas = element<HTMLCanvasElement>(id);
+    const moved = Math.floor(share * progress);
+    const size = canvas.clientWidth / COLUMNS;
+    const gap = Math.max(1.5, size * 0.16);
+    const scale = devicePixelRatio || 1;
+    canvas.width = canvas.clientWidth * scale;
+    canvas.height = ((size * TOTAL) / COLUMNS) * scale;
+    const context = canvas.getContext('2d')!;
+    context.scale(scale, scale);
+    const colours = { waiting: designValue('--line'), moved: designValue('--support'), latest: designValue('--highlight') };
+    for (let i = 0; i < TOTAL; i++) {
+      context.fillStyle = i >= moved ? colours.waiting : i >= moved - JUST_MOVED ? colours.latest : colours.moved;
+      context.fillRect((i % COLUMNS) * size, Math.floor(i / COLUMNS) * size, size - gap, size - gap);
+    }
+    element(`${id}-count`).textContent = `${(moved * 1000).toLocaleString('en-CA')} files`;
+  }
+
+  function paint() {
+    draw('standard', STANDARD);
+    draw('custom', TOTAL);
+  }
+
+  function run() {
+    if (button.disabled) return;
+    button.disabled = true;
+    // With reduced motion, show four still stages instead of a continuous fill.
+    const stages = reducedMotion() ? 4 : 0;
+    const start = performance.now();
+    const frame = (now: number) => {
+      const elapsed = Math.min(1, Math.max(0, (now - start) / 3200));
+      progress = stages ? Math.floor(elapsed * stages) / stages : elapsed;
+      paint();
+      if (elapsed < 1) requestAnimationFrame(frame);
+      else {
+        button.disabled = false;
+        button.textContent = 'Run it again';
+      }
+    };
+    requestAnimationFrame(frame);
+  }
+
+  button.addEventListener('click', run);
+  document.addEventListener('runmigration', run);
+  document.addEventListener('designchange', paint);
+  addEventListener('resize', paint);
+  paint();
+</script>
+
+<style>
+  .lead { margin-top: 1.5rem; }
+  .lead :global(.redaction) { font-weight: 600; }
+  .race, .story { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem var(--column-gap); margin-top: clamp(2.5rem, 5vw, 4rem); }
+  .label { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.9rem; }
+  .label strong { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; }
+  .label span { color: var(--support); font-variant-numeric: tabular-nums; }
+  canvas { display: block; width: 100%; aspect-ratio: 30 / 20; }
+  .controls { display: flex; align-items: center; gap: 1rem 1.75rem; margin-top: 2rem; }
+  .controls .button { flex: none; }
+  .controls p { max-width: 62ch; }
+  .story p { max-width: 54ch; }
+  ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem var(--column-gap); margin-top: 3.5rem; border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  ol p { color: var(--support); margin-top: 0.4rem; max-width: 40ch; }
+  @media (max-width: 760px) {
+    .race, .story, ol { grid-template-columns: minmax(0, 1fr); }
+    .story { gap: 1.1rem; }
+    .controls { flex-direction: column; align-items: flex-start; }
+  }
+</style>
