@@ -5,7 +5,7 @@ export interface Props {
   image?: string;
 }
 
-const { title, description = "Rugshan Gnanandram - Software Engineer & Computer Engineering Graduate", image = "/images/profile_pic.jpeg" } = Astro.props;
+const { title, description = "Rugshan Gnanandram - Software Engineer & Computer Engineering Graduate", image = "/images/profile_pic.JPEG" } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -42,7 +42,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
           "https://github.com/rugshan",
           "https://linkedin.com/in/rugshan-gnanandram"
         ],
-        "image": "https://rugshan.dev/images/profile_pic.jpeg",
+        "image": "https://rugshan.dev/images/profile_pic.JPEG",
         "description": "Software Engineer & Computer Engineering Graduate"
       }
     </script>
@@ -74,9 +74,6 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- AOS Animation Library -->
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     
     <!-- Tailwind CSS -->
     <script is:inline src="https://cdn.tailwindcss.com"></script>
@@ -119,20 +116,6 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
   <body class="bg-white dark:bg-dark-900 text-gray-900 dark:text-gray-100 font-inter transition-colors duration-300 antialiased">
     <slot />
     
-    <!-- AOS Animation Script -->
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script>
-      document.addEventListener('DOMContentLoaded', function() {
-        AOS.init({
-          duration: 800,
-          easing: 'ease-in-out',
-          once: true,
-          offset: 100,
-          delay: 0
-        });
-      });
-    </script>
-    
     <!-- Dark Mode Initialization Script -->
     <script is:inline>
       // Initialize dark mode on page load
@@ -162,14 +145,4 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
       Bitstream Vera Sans Mono, Courier New, monospace;
   }
   
-  /* Fallback for AOS elements - ensure they're visible */
-  [data-aos] {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  
-  /* Only apply AOS animations when AOS is properly loaded */
-  .aos-animate {
-    opacity: 1 !important;
-  }
 </style>

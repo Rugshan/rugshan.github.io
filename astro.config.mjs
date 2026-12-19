@@ -15,10 +15,5 @@ export default defineConfig({
   build: {
     assets: 'assets'
   },
-  outDir: './dist',
-  vite: {
-    ssr: {
-      noExternal: ['aos']
-    }
-  }
+  outDir: './dist'
 });
