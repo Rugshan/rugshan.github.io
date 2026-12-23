@@ -15,7 +15,7 @@ npm run preview  # Serve the production build locally
 
 CI runs `check`, `test` and `build` on every pull request and before every deploy. `npm run build` alone does not check types. There is no linter.
 
-Tests live in `tests/` and run on desktop and phone sizes. They cover script errors, missing files, links, sideways scrolling, the theme, redactions, migration demo, calculator and console, photo metadata, and WCAG A/AA accessibility in every theme and highlighter colour.
+Tests live in `tests/` and run on desktop and phone sizes. They cover script errors, missing files, links, sideways scrolling, the theme, redactions, migration demo, calculator, console and portrait, photo metadata, and WCAG A/AA accessibility in every theme and highlighter colour.
 
 ## Architecture
 

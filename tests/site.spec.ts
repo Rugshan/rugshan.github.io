@@ -168,6 +168,32 @@ for (const path of ['/', '/404']) {
   });
 }
 
+const inkedPixels = (canvas: HTMLCanvasElement) => {
+  const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+  let count = 0;
+  for (let i = 3; i < data.length; i += 4) if (data[i] > 0) count++;
+  return count;
+};
+
+test('the portrait is drawn in text, described, and redrawn for the theme', async ({ page }) => {
+  await page.goto('/');
+  const portrait = page.getByRole('img', { name: 'Rug smiling, drawn in text characters' });
+  await expect(portrait).toBeVisible();
+  await expect.poll(() => portrait.evaluate(inkedPixels)).toBeGreaterThan(2000);
+  const dark = await portrait.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await expect.poll(() => portrait.evaluate((c: HTMLCanvasElement) => c.toDataURL())).not.toBe(dark);
+});
+
+test('the portrait falls back to the photo without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('.portrait canvas')).toBeHidden();
+  await expect(page.getByRole('img', { name: 'Rug smiling, wearing glasses and a cream knit shirt' })).toBeVisible();
+  await context.close();
+});
+
 test('no client is named anywhere in the published pages', async ({ page }) => {
   // Checks the wording only clients would use, without listing the clients in a public file.
   for (const path of ['/', '/404']) {

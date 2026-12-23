@@ -1,0 +1,204 @@
+---
+// Rug's photo redrawn in text characters, tilting slightly towards the mouse.
+import { Image } from 'astro:assets';
+import photo from '../assets/rug.jpeg';
+import source from '../assets/portrait-source.png';
+
+interface Props {
+  /** Describes the text drawing. */
+  alt: string;
+  /** Describes the photo shown instead when JavaScript is off. */
+  photoAlt: string;
+}
+const { alt, photoAlt } = Astro.props;
+---
+
+<div class="portrait">
+  <canvas role="img" aria-label={alt} data-source={source.src} style={`aspect-ratio: ${source.width} / ${source.height}`}></canvas>
+  <noscript>
+    <style is:inline>.portrait canvas { display: none; }</style>
+    <Image src={photo} alt={photoAlt} width={640} quality={78} />
+  </noscript>
+</div>
+
+<script>
+  import { currentTheme, designValue, reducedMotion } from '../scripts/theme';
+
+  // Settings Rug chose from side-by-side comparisons. Light mode draws the photo's dark areas densest,
+  // so it needs far more brightness than dark mode.
+  // faintest: the strength of the lightest characters. Faint characters nearly vanish on a light
+  // background, so light mode keeps them stronger.
+  const TONE = {
+    dark: { brightness: 1.2, contrast: 1.6, faintest: 0.18 },
+    light: { brightness: 1.8, contrast: 1.6, faintest: 0.35 },
+  };
+  const RAMP = ' .:-=+*#%@';
+  const SIZE = 6; // character size in CSS pixels
+  const TILT = 0.8;
+  const SHIFT = 14 * TILT; // the furthest a near point moves, in CSS pixels
+
+  type Maps = { w: number; h: number; tone: Float32Array; alpha: Float32Array; depth: Float32Array };
+
+  function boxBlur(src: Float32Array, w: number, h: number, r: number) {
+    const t = new Float32Array(w * h), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      let s = 0;
+      for (let x = -r; x < w; x++) {
+        if (x + r < w) s += src[y * w + x + r];
+        if (x - r - 1 >= 0) s -= src[y * w + x - r - 1];
+        if (x >= 0) t[y * w + x] = s / (2 * r + 1);
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let y = -r; y < h; y++) {
+        if (y + r < h) s += t[(y + r) * w + x];
+        if (y - r - 1 >= 0) s -= t[(y - r - 1) * w + x];
+        if (y >= 0) out[y * w + x] = s / (2 * r + 1);
+      }
+    }
+    return out;
+  }
+
+  function prepare(img: HTMLImageElement): Maps {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const scratch = document.createElement('canvas');
+    scratch.width = w; scratch.height = h;
+    const sctx = scratch.getContext('2d', { willReadFrequently: true })!;
+    sctx.drawImage(img, 0, 0);
+    const px = sctx.getImageData(0, 0, w, h).data;
+    const lum = new Float32Array(w * h), alpha = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      alpha[i] = px[i * 4 + 3] / 255;
+      lum[i] = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+    }
+    // The photo is backlit, so the face sits in a narrow band of dark tones. Comparing each point with its
+    // surroundings, rather than the whole picture, is what makes the eyes, glasses and smile readable.
+    const masked = lum.map((v, i) => v * alpha[i]);
+    const weight = boxBlur(alpha, w, h, 10);
+    const mean = boxBlur(masked, w, h, 10).map((v, i) => v / Math.max(weight[i], 1e-3));
+    const sq = boxBlur(masked.map((v) => v * v), w, h, 10).map((v, i) => v / Math.max(weight[i], 1e-3));
+    const tone = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const sd = Math.sqrt(Math.max(0, sq[i] - mean[i] * mean[i]));
+      tone[i] = 0.62 * (0.5 + 0.5 * Math.tanh(((lum[i] - mean[i]) / (sd + 0.04)) * 0.9)) + 0.38 * Math.sqrt(lum[i]);
+    }
+    const tones = Array.from(tone).filter((_, i) => alpha[i] > 0.5).sort((a, b) => a - b);
+    const lo = tones[Math.floor(tones.length * 0.02)], hi = tones[Math.floor(tones.length * 0.98)];
+    for (let i = 0; i < w * h; i++) tone[i] = Math.max(0, Math.min(1, (tone[i] - lo) / (hi - lo || 1)));
+    // The photo has no depth information, so approximate it: a heavily blurred outline bulges towards the viewer.
+    let dome = Float32Array.from(alpha);
+    for (let k = 0; k < 3; k++) dome = boxBlur(dome, w, h, 14);
+    let max = 0;
+    for (const d of dome) max = Math.max(max, d);
+    const depth = new Float32Array(w * h);
+    // Running sums in the blur can leave tiny negative values; clamp before the square root.
+    for (let i = 0; i < w * h; i++) depth[i] = Math.sqrt(Math.max(0, dome[i] / max)) * alpha[i];
+    return { w, h, tone, alpha, depth };
+  }
+
+  function start(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d')!;
+    let maps: Maps | null = null;
+    let target = { x: 0, y: 0 };
+    const now = { x: 0, y: 0 };
+    let visible = false, frame = 0, hasPointer = false;
+    const began = performance.now();
+
+    function draw() {
+      if (!maps) return;
+      const { w, h, tone, alpha, depth } = maps;
+      const cssW = canvas.clientWidth, cssH = (cssW * h) / w;
+      const ratio = devicePixelRatio || 1;
+      if (canvas.width !== Math.round(cssW * ratio)) {
+        canvas.width = Math.round(cssW * ratio);
+        canvas.height = Math.round(cssH * ratio);
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+      const light = currentTheme() === 'light';
+      const { brightness, contrast, faintest } = TONE[light ? 'light' : 'dark'];
+      ctx.font = `${SIZE}px ${designValue('--font-console')}`;
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = designValue('--ink');
+      const cellW = SIZE * 0.6, cellH = SIZE;
+      const cols = Math.floor(cssW / cellW), rows = Math.floor(cssH / cellH);
+      const kx = w / cssW, ky = h / cssH;
+      const at = (map: Float32Array, x: number, y: number) =>
+        map[Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))];
+      const hw = (cellW * kx) / 3, hh = (cellH * ky) / 3;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          let sx = (c + 0.5) * cellW * kx, sy = (r + 0.5) * cellH * ky;
+          // Look up where this cell's content came from: nearer parts shift further with the tilt.
+          const d = at(depth, sx, sy);
+          sx -= now.x * d * SHIFT * kx;
+          sy -= now.y * d * SHIFT * ky;
+          if (at(alpha, sx, sy) < 0.5) continue;
+          // Average over the cell's area; a single pixel picks up stubble and hair as noise.
+          let sum = 0;
+          for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) sum += at(tone, sx + k * hw, sy + j * hh);
+          let v = Math.pow(sum / 9, 1 / brightness);
+          v = 0.5 + (v - 0.5) * contrast;
+          // A little light from the side the mouse is on, so the curve reads as a surface.
+          const dzx = at(depth, sx + 2, sy) - at(depth, sx - 2, sy), dzy = at(depth, sx, sy + 2) - at(depth, sx, sy - 2);
+          v = Math.max(0, Math.min(1, v - (dzx * now.x + dzy * now.y) * 3));
+          const level = light ? 1 - v : v;
+          const ch = RAMP[Math.min(RAMP.length - 1, Math.floor(level * RAMP.length))];
+          if (ch === ' ') continue;
+          // Neighbouring characters cover similar areas, so their brightness carries the tone as well.
+          ctx.globalAlpha = faintest + (1 - faintest) * level;
+          ctx.fillText(ch, c * cellW, r * cellH);
+        }
+      }
+      ctx.globalAlpha = 1;
+      canvas.style.transform = `rotateY(${now.x * 6 * TILT}deg) rotateX(${-now.y * 6 * TILT}deg)`;
+    }
+
+    function tick(t: number) {
+      frame = 0;
+      if (!hasPointer) {
+        target = { x: Math.sin((t - began) / 2600) * 0.45, y: Math.sin((t - began) / 3700) * 0.25 };
+      }
+      now.x += (target.x - now.x) * 0.08;
+      now.y += (target.y - now.y) * 0.08;
+      draw();
+      schedule();
+    }
+    // Only animate while the portrait is on screen and the tab is in front.
+    function schedule() {
+      if (!frame && visible && !document.hidden && !reducedMotion()) frame = requestAnimationFrame(tick);
+    }
+
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      hasPointer = true;
+      const box = canvas.getBoundingClientRect();
+      target = {
+        x: Math.max(-1, Math.min(1, (e.clientX - (box.left + box.width / 2)) / (innerWidth / 2))),
+        y: Math.max(-1, Math.min(1, (e.clientY - (box.top + box.height / 2)) / (innerHeight / 2))),
+      };
+    });
+    document.addEventListener('pointerleave', () => { target = { x: 0, y: 0 }; });
+    document.addEventListener('visibilitychange', schedule);
+    document.addEventListener('designchange', draw);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }).observe(canvas);
+    new ResizeObserver(() => { canvas.width = 0; draw(); }).observe(canvas);
+
+    const img = new Image();
+    img.onload = () => {
+      maps = prepare(img);
+      draw();
+      schedule();
+    };
+    img.src = canvas.dataset.source!;
+  }
+
+  document.querySelectorAll<HTMLCanvasElement>('.portrait canvas').forEach(start);
+</script>
+
+<style>
+  .portrait { perspective: 1400px; }
+  canvas, img { display: block; width: 100%; }
+  canvas { will-change: transform; }
+</style>
