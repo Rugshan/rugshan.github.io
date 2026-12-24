@@ -1,19 +1,39 @@
-// The bhop game, opened full screen from the console. This file and its imports load only when someone types bhop.
+// The bhop and surf games, opened full screen from the console. This file and its imports load only when someone
+// types one of their commands.
 import './bhop.css';
-import { FEEL, createPlayer, horizontalSpeed, step, type Player } from './physics';
-import { COURSE, inside } from './course';
+import { BHOP_FEEL, SURF_FEEL, createPlayer, horizontalSpeed, step, type Player } from './physics';
+import { BHOP_COURSE, SURF_COURSE, inside } from './courses';
 import { camera, drawLines, drawText, type Colours } from './render';
 
 export type Result = { time: number | null; best: number | null; newBest: boolean };
+export type GameName = keyof typeof GAMES;
+
+const GAMES = {
+  bhop: {
+    feel: BHOP_FEEL,
+    course: BHOP_COURSE,
+    intro: 'Reach the outlined platform at the end. Falling sends you back to the last checkpoint.',
+    tip: 'Strafe and turn the same way in the air to gain speed',
+    graphTop: 600, // the speed graph's scale, in u/s
+  },
+  surf: {
+    feel: SURF_FEEL,
+    course: SURF_COURSE,
+    intro: 'Walk off the start onto the ramp, and reach the outlined platform at the end. Falling sends you back to the last checkpoint.',
+    tip: 'On a ramp, hold the strafe key towards its ridge to stay on, and steer with the mouse',
+    graphTop: 1500,
+  },
+};
 
 type Look = 'Text' | 'Lines';
 const TEXT_SIZE = 9;
+const TICKRATE = BHOP_FEEL.tickrate;
+// Settings are shared by both games and keep the bhop- names they launched with; best times are kept per game.
 const stored = (key: string) => localStorage.getItem(`bhop-${key}`);
 const store = (key: string, value: string) => localStorage.setItem(`bhop-${key}`, value);
-const best = () => Number(stored('best')) || null;
-const seconds = (ticks: number) => (ticks / FEEL.tickrate).toFixed(2);
+const seconds = (ticks: number) => (ticks / TICKRATE).toFixed(2);
 
-const MARKUP = `
+const markup = (name: GameName) => `
   <canvas class="bhop-world"></canvas>
   <div class="bhop-crosshair" aria-hidden="true"></div>
   <div class="bhop-timer bhop-panel" aria-hidden="true"><div class="bhop-time">0.00</div><div class="bhop-sub"></div></div>
@@ -25,10 +45,10 @@ const MARKUP = `
   </div>
   <div class="bhop-menu">
     <div class="bhop-card">
-      <h2>bhop</h2>
-      <p>Reach the outlined platform at the end. Falling sends you back to the last checkpoint.</p>
+      <h2>${name}</h2>
+      <p>${GAMES[name].intro}</p>
       <p class="bhop-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move, <kbd>Space</kbd> or scroll wheel to jump<br />
-        Strafe and turn the same way in the air to gain speed<br />
+        ${GAMES[name].tip}<br />
         <kbd>R</kbd> restart, <kbd>T</kbd> switch look, <kbd>Esc</kbd> pause</p>
       <button type="button" class="bhop-play">Play</button>
       <div class="bhop-settings">
@@ -42,14 +62,17 @@ const MARKUP = `
     </div>
   </div>`;
 
-export function startBhop(): Promise<Result> {
+export function startGame(name: GameName): Promise<Result> {
+  const { feel, course, graphTop } = GAMES[name];
+  const best = () => Number(localStorage.getItem(`${name}-best`)) || null;
+  const saveBest = (time: number) => localStorage.setItem(`${name}-best`, time.toFixed(2));
   return new Promise((resolve) => {
     const root = document.createElement('div');
     root.className = 'bhop';
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-label', 'bhop');
-    root.innerHTML = MARKUP;
+    root.setAttribute('aria-label', name);
+    root.innerHTML = markup(name);
     const $ = <T extends Element>(selector: string) => root.querySelector(selector) as T;
     const world = $<HTMLCanvasElement>('.bhop-world');
     const ctx = world.getContext('2d')!;
@@ -89,7 +112,7 @@ export function startBhop(): Promise<Result> {
     const history: number[] = [];
 
     function spawn(index: number) {
-      const point = COURSE.spawns[index];
+      const point = course.spawns[index];
       const keepBest = player?.stats.best ?? 0;
       player = createPlayer();
       player.pos = { x: point.x, y: point.y, z: point.z };
@@ -115,28 +138,28 @@ export function startBhop(): Promise<Result> {
     // What happens on the course after each physics tick.
     function referee() {
       const pos = player.pos;
-      if (!run.timing && !run.finished && !inside(pos, COURSE.start)) run.timing = true;
+      if (!run.timing && !run.finished && !inside(pos, course.start)) run.timing = true;
       if (run.timing) run.ticks++;
-      COURSE.checkpoints.forEach((cp, i) => {
+      course.checkpoints.forEach((cp, i) => {
         if (player.onGround && inside(pos, cp) && run.checkpoint < i + 1) {
           run.checkpoint = i + 1;
           say(`Checkpoint ${i + 1}  ${seconds(run.ticks)}`);
         }
       });
-      if (!run.finished && player.onGround && inside(pos, COURSE.finish) && pos.z >= COURSE.finish.max.z - 1) {
+      if (!run.finished && player.onGround && inside(pos, course.finish) && pos.z >= course.finish.top - 1) {
         run.finished = true;
         run.timing = false;
-        const time = run.ticks / FEEL.tickrate;
+        const time = run.ticks / TICKRATE;
         const previous = best();
         result.time = time;
         if (!previous || time < previous) {
-          store('best', time.toFixed(2));
+          saveBest(time);
           result.newBest = true;
           say(`Finished in ${time.toFixed(2)}s. New best!`, 4);
         } else say(`Finished in ${time.toFixed(2)}s (best ${previous.toFixed(2)}s)`, 4);
         result.best = best();
       }
-      if (pos.z < COURSE.fallLimit) {
+      if (pos.z < course.fallLimit) {
         spawn(run.checkpoint);
         say(run.checkpoint ? `Back to checkpoint ${run.checkpoint}` : 'Back to the start', 1);
       }
@@ -233,7 +256,7 @@ export function startBhop(): Promise<Result> {
     function frame(now: number) {
       carry += Math.min(0.25, (now - last) / 1000);
       last = now;
-      const dt = 1 / FEEL.tickrate;
+      const dt = 1 / TICKRATE;
       const ticks = locked ? Math.floor(carry / dt) : 0;
       carry = locked ? carry - ticks * dt : 0;
       const toRadians = (settings.sens * 0.022 * Math.PI) / 180;
@@ -251,10 +274,10 @@ export function startBhop(): Promise<Result> {
           turn,
         };
         if (wheelJump > 0) wheelJump--;
-        step(player, input, FEEL, settings.autoHop, COURSE.boxes);
+        step(player, input, feel, settings.autoHop, course.solids);
         referee();
         history.push(horizontalSpeed(player.vel));
-        if (history.length > FEEL.tickrate * 10) history.shift();
+        if (history.length > TICKRATE * 10) history.shift();
       }
       draw();
       hud();
@@ -271,8 +294,8 @@ export function startBhop(): Promise<Result> {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, W, H);
       const cam = camera(player, settings.fov, W, H);
-      if (settings.look === 'Text') drawText(ctx, cam, COURSE.boxes, TEXT_SIZE, colours);
-      else drawLines(ctx, cam, COURSE.boxes, colours);
+      if (settings.look === 'Text') drawText(ctx, cam, course.solids, course.voidZ, TEXT_SIZE, colours);
+      else drawLines(ctx, cam, course.solids, colours);
     }
 
     const speed = $<HTMLElement>('.bhop-speed span');
@@ -284,11 +307,12 @@ export function startBhop(): Promise<Result> {
       speed.textContent = String(Math.round(horizontalSpeed(player.vel)));
       const sync = st.airTicks ? `${Math.round((100 * st.syncTicks) / st.airTicks)}%` : '–';
       const gain = st.jumps ? `${st.lastGain >= 0 ? '+' : ''}${Math.round(st.lastGain)}` : '–';
-      stats.textContent = `top   ${Math.round(st.best)}\njumps ${st.jumps}   perfect ${st.perfect}\ngain  ${gain}   sync ${sync}`;
+      const state = name === 'surf' ? `${player.surfing ? 'surfing' : player.onGround ? 'on ground' : 'in the air'}\n` : '';
+      stats.textContent = `${state}top   ${Math.round(st.best)}\njumps ${st.jumps}   perfect ${st.perfect}\ngain  ${gain}   sync ${sync}`;
       time.textContent = seconds(run.ticks);
       const b = best();
-      sub.textContent = `checkpoint ${run.checkpoint}/${COURSE.checkpoints.length}${b ? `   best ${b.toFixed(2)}s` : ''}`;
-      const W = graph.width, H = graph.height, top = Math.max(600, ...history);
+      sub.textContent = `checkpoint ${run.checkpoint}/${course.checkpoints.length}${b ? `   best ${b.toFixed(2)}s` : ''}`;
+      const W = graph.width, H = graph.height, top = Math.max(graphTop, ...history);
       gctx.clearRect(0, 0, W, H);
       gctx.strokeStyle = colours.faint;
       gctx.globalAlpha = 0.4;
@@ -301,7 +325,7 @@ export function startBhop(): Promise<Result> {
       gctx.strokeStyle = colours.band ? colours.ink : colours.accent;
       gctx.beginPath();
       history.forEach((v, i) => {
-        const x = (i / (FEEL.tickrate * 10)) * W, y = H - (v / top) * H;
+        const x = (i / (TICKRATE * 10)) * W, y = H - (v / top) * H;
         if (i) gctx.lineTo(x, y);
         else gctx.moveTo(x, y);
       });
