@@ -1,14 +1,15 @@
-// Player movement in the style of classic arena shooters, tuned like a community bunny-hop server.
+// Player movement in the style of classic arena shooters, for the bhop and surf games.
 // Units are game units (about an inch); speeds are units per second; z is up.
+// A face steeper than about 45° can't be stood on. Touching one keeps you in the air and redirects your velocity
+// along it every tick, so strafing into a surf ramp holds you up while gravity slides you along.
+import { box, type Solid, type Vec } from './geometry';
 
-export type Vec = { x: number; y: number; z: number };
-export type Box = { min: Vec; max: Vec; kind?: 'block' | 'start' | 'checkpoint' | 'finish' };
-export type Feel = typeof FEEL;
+export type Feel = typeof BHOP_FEEL;
 export type Input = { forward: number; side: number; jump: boolean; turn: number };
 export type Stats = { jumps: number; perfect: number; lastGain: number; best: number; takeoff: number; airTicks: number; syncTicks: number; groundTicks: number };
-export type Player = { pos: Vec; vel: Vec; yaw: number; pitch: number; onGround: boolean; jumpHeld: boolean; stats: Stats };
+export type Player = { pos: Vec; vel: Vec; yaw: number; pitch: number; onGround: boolean; surfing: boolean; jumpHeld: boolean; stats: Stats };
 
-export const FEEL = {
+export const BHOP_FEEL = {
   tickrate: 100,
   gravity: 800,
   maxspeed: 250,
@@ -20,14 +21,18 @@ export const FEEL = {
   jumpSpeed: Math.sqrt(2 * 800 * 57), // a 57-unit jump, about 0.75 s in the air
   // Only this much of the wish speed counts in the air. Strafe gains come from this cap.
   airCap: 30,
+  maxvelocity: 3500, // a limit on each axis, so nothing runs away
 };
+// Surf servers commonly ran air acceleration a little higher still.
+export const SURF_FEEL: Feel = { ...BHOP_FEEL, airaccelerate: 150 };
 
 // The player is a box 32 units wide and 72 tall. pos is the centre of its feet.
 export const HALF = 16;
 export const HEIGHT = 72;
 const EPSILON = 0.03125;
+const WALKABLE = 0.7; // faces whose normal points at least this far up can be stood on
 // A huge floor, for tests.
-export const FLAT: Box[] = [{ min: { x: -1e6, y: -1e6, z: -64 }, max: { x: 1e6, y: 1e6, z: 0 } }];
+export const FLAT: Solid[] = [box(-1e5, 1e5, -1e5, 1e5, -64, 0)];
 
 export function createPlayer(): Player {
   return {
@@ -36,12 +41,85 @@ export function createPlayer(): Player {
     yaw: 0, // radians, 0 looks along +x
     pitch: 0,
     onGround: true,
+    surfing: false,
     jumpHeld: false, // so a jump needs a fresh press when auto-hop is off
     stats: { jumps: 0, perfect: 0, lastGain: 0, best: 0, takeoff: 0, airTicks: 0, syncTicks: 0, groundTicks: 0 },
   };
 }
 
 export const horizontalSpeed = (v: Vec) => Math.hypot(v.x, v.y);
+
+// How far the player's box is clear of a face; negative means it reaches past it. The box's nearest point
+// to the face depends on which way the face points.
+function clearance(pos: Vec, { n, d }: Solid['planes'][number]) {
+  const reach = -Math.abs(n.x) * HALF - Math.abs(n.y) * HALF + Math.min(0, n.z * HEIGHT);
+  return n.x * pos.x + n.y * pos.y + n.z * pos.z + reach - d;
+}
+
+// The face of a solid we ran into moving from `from` to `to`, or null if `to` is clear of it. It is the face
+// crossed last, as in a ray-box test, which picks the top rather than the side when you land on an edge.
+function contact(from: Vec, to: Vec, solid: Solid) {
+  let crossed = null, latest = -Infinity, shallowest = solid.planes[0], least = -Infinity;
+  for (const plane of solid.planes) {
+    const now = clearance(to, plane);
+    if (now >= 0) return null;
+    if (now > least) {
+      least = now;
+      shallowest = plane;
+    }
+    const before = clearance(from, plane);
+    if (before >= 0) {
+      const t = before / (before - now);
+      if (t > latest) {
+        latest = t;
+        crossed = plane;
+      }
+    }
+  }
+  const plane = crossed ?? shallowest;
+  return { plane, depth: clearance(to, plane) };
+}
+
+// Move by the velocity, pushing out of solids and removing the part of the velocity that goes into them.
+function move(p: Player, dt: number, solids: Solid[]) {
+  const from = { ...p.pos };
+  p.pos.x += p.vel.x * dt;
+  p.pos.y += p.vel.y * dt;
+  p.pos.z += p.vel.z * dt;
+  let landed = false, surfed = false;
+  for (let pass = 0; pass < 4; pass++) {
+    let touched = false;
+    for (const solid of solids) {
+      const hit = contact(from, p.pos, solid);
+      if (!hit) continue;
+      touched = true;
+      const { n } = hit.plane;
+      const push = -hit.depth + EPSILON;
+      p.pos.x += n.x * push;
+      p.pos.y += n.y * push;
+      p.pos.z += n.z * push;
+      const into = p.vel.x * n.x + p.vel.y * n.y + p.vel.z * n.z;
+      if (into < 0) {
+        p.vel.x -= n.x * into;
+        p.vel.y -= n.y * into;
+        p.vel.z -= n.z * into;
+      }
+      if (n.z >= WALKABLE) landed = true;
+      else if (n.z > 0.05) surfed = true;
+    }
+    if (!touched) break;
+  }
+  return { landed, surfed };
+}
+
+// Is there something to stand on just below?
+function groundBelow(pos: Vec, solids: Solid[]) {
+  const below = { x: pos.x, y: pos.y, z: pos.z - 0.5 };
+  return solids.some((solid) => {
+    const hit = contact(pos, below, solid);
+    return !!hit && hit.plane.n.z >= WALKABLE;
+  });
+}
 
 function friction(p: Player, s: Feel, dt: number) {
   const speed = horizontalSpeed(p.vel);
@@ -68,18 +146,8 @@ function accelerate(p: Player, dir: { x: number; y: number }, wishspeed: number,
   p.vel.y += amount * dir.y;
 }
 
-function overlaps(pos: Vec, b: Box) {
-  return pos.x + HALF > b.min.x && pos.x - HALF < b.max.x && pos.y + HALF > b.min.y && pos.y - HALF < b.max.y && pos.z + HEIGHT > b.min.z && pos.z < b.max.z;
-}
-
-export function standingOn(pos: Vec, boxes: Box[]) {
-  return boxes.find(
-    (b) => pos.x + HALF > b.min.x && pos.x - HALF < b.max.x && pos.y + HALF > b.min.y && pos.y - HALF < b.max.y && pos.z - b.max.z >= -0.01 && pos.z - b.max.z <= 0.25,
-  );
-}
-
 /** Advance one physics tick. side is positive to the right; turn is the radians turned this tick. */
-export function step(p: Player, input: Input, s: Feel = FEEL, autoHop = true, boxes: Box[] = FLAT) {
+export function step(p: Player, input: Input, s: Feel = BHOP_FEEL, autoHop = true, solids: Solid[] = FLAT) {
   const dt = 1 / s.tickrate;
   const fx = Math.cos(p.yaw), fy = Math.sin(p.yaw);
   const rx = Math.sin(p.yaw), ry = -Math.cos(p.yaw);
@@ -93,8 +161,7 @@ export function step(p: Player, input: Input, s: Feel = FEEL, autoHop = true, bo
   }
   const dir = { x: wx, y: wy };
 
-  if (p.onGround && !standingOn(p.pos, boxes)) p.onGround = false;
-
+  if (p.onGround && !groundBelow(p.pos, solids)) p.onGround = false;
   const wantsJump = input.jump && (autoHop || !p.jumpHeld);
   p.jumpHeld = input.jump;
 
@@ -109,6 +176,7 @@ export function step(p: Player, input: Input, s: Feel = FEEL, autoHop = true, bo
       p.vel.z = s.jumpSpeed;
       p.onGround = false;
     } else {
+      p.vel.z = 0;
       friction(p, s, dt);
       accelerate(p, dir, wishspeed, s.accelerate, Infinity, dt);
       p.stats.groundTicks++;
@@ -129,24 +197,15 @@ export function step(p: Player, input: Input, s: Feel = FEEL, autoHop = true, bo
     }
     p.vel.z -= s.gravity * dt;
   }
+  for (const axis of ['x', 'y', 'z'] as const) p.vel[axis] = Math.max(-s.maxvelocity, Math.min(s.maxvelocity, p.vel[axis]));
 
-  // Move one axis at a time and push out of anything we hit. Zeroing only the blocked axis lets you slide along walls.
-  for (const axis of ['x', 'y', 'z'] as const) {
-    const delta = p.vel[axis] * dt;
-    if (!delta) continue;
-    p.pos[axis] += delta;
-    for (const b of boxes) {
-      if (!overlaps(p.pos, b)) continue;
-      const extent = axis === 'z' ? (delta > 0 ? HEIGHT : 0) : HALF;
-      p.pos[axis] = delta > 0 ? b.min[axis] - extent - EPSILON : b.max[axis] + (axis === 'z' ? 0 : HALF) + EPSILON;
-      p.vel[axis] = 0;
-      if (axis === 'z' && delta < 0 && !p.onGround) {
-        p.onGround = true;
-        p.stats.groundTicks = 0;
-      }
-    }
+  const { landed, surfed } = move(p, dt, solids);
+  p.surfing = surfed && !landed;
+  if (landed && !p.onGround) {
+    p.onGround = true;
+    p.stats.groundTicks = 0;
   }
-  if (p.onGround && !standingOn(p.pos, boxes)) p.onGround = false;
+  if (p.onGround && !groundBelow(p.pos, solids)) p.onGround = false;
 
   p.stats.best = Math.max(p.stats.best, horizontalSpeed(p.vel));
   return p;

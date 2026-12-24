@@ -119,26 +119,8 @@ const suggestions = ['help', 'highlight blue', 'migrate', 'lamp'];
     ls: { run: () => 'work  record  projects  toolkit  about  contact  client-names.txt' },
     cat: { run: (file) => (file === 'client-names.txt' ? '██████████\n████████████████\n███████' : 'No such file. Also, no cats.') },
     rm: { run: () => 'I keep a rollback plan for exactly this.' },
-    bhop: {
-      run: () => {
-        if (!matchMedia('(any-pointer: fine)').matches) return 'bhop needs a keyboard and mouse. Try it on a computer.';
-        if (playing) return '';
-        playing = true;
-        // The game is only downloaded by people who ask for it.
-        import('../scripts/bhop/game')
-          .then(({ startBhop }) => startBhop())
-          .then(({ time, best, newBest }) => {
-            const bestLine = best ? `Your best is ${best.toFixed(2)}s.` : 'Type bhop to try again.';
-            print(time === null ? `No finish this time. ${bestLine}` : newBest ? `Finished in ${time.toFixed(2)}s. New best!` : `Finished in ${time.toFixed(2)}s. ${bestLine}`);
-          })
-          .catch(() => print('bhop didn’t load. Check your connection and try again.'))
-          .finally(() => {
-            playing = false;
-            log.scrollTop = log.scrollHeight;
-          });
-        return 'Loading bhop…';
-      },
-    },
+    bhop: { run: () => play('bhop') },
+    surf: { run: () => play('surf') },
     exit: {
       run: () => {
         open(false);
@@ -146,6 +128,25 @@ const suggestions = ['help', 'highlight blue', 'migrate', 'lamp'];
       },
     },
   };
+
+  // The hidden games. Their code is only downloaded by people who ask for one.
+  function play(name: 'bhop' | 'surf') {
+    if (!matchMedia('(any-pointer: fine)').matches) return `${name} needs a keyboard and mouse. Try it on a computer.`;
+    if (playing) return '';
+    playing = true;
+    import('../scripts/bhop/game')
+      .then(({ startGame }) => startGame(name))
+      .then(({ time, best, newBest }) => {
+        const bestLine = best ? `Your best is ${best.toFixed(2)}s.` : `Type ${name} to try again.`;
+        print(time === null ? `No finish this time. ${bestLine}` : newBest ? `Finished in ${time.toFixed(2)}s. New best!` : `Finished in ${time.toFixed(2)}s. ${bestLine}`);
+      })
+      .catch(() => print(`${name} didn’t load. Check your connection and try again.`))
+      .finally(() => {
+        playing = false;
+        log.scrollTop = log.scrollHeight;
+      });
+    return `Loading ${name}…`;
+  }
 
   function print(text: string, className = '') {
     const line = document.createElement('p');
