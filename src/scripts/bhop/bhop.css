@@ -1,0 +1,38 @@
+/* The bhop game. Loaded with the game, so the rest of the site never downloads it. */
+.bhop-open { overflow: hidden; }
+.bhop { position: fixed; inset: 0; z-index: 40; background: var(--page); color: var(--ink); font-family: var(--font-console); font-size: 0.875rem; overflow: hidden; }
+.bhop-world { display: block; width: 100%; height: 100%; }
+.bhop-panel { position: absolute; padding: 0.6rem 0.85rem; background: color-mix(in srgb, var(--page) 85%, transparent); pointer-events: none; font-variant-numeric: tabular-nums; }
+.bhop-timer { top: 1rem; left: 50%; transform: translateX(-50%); text-align: center; }
+.bhop-time { font-size: 1.6rem; font-weight: 700; }
+.bhop-sub, .bhop-stats, .bhop-speed small { color: var(--support); }
+.bhop-hud { left: 1rem; bottom: 1rem; }
+.bhop-speed { font-size: 3rem; font-weight: 700; line-height: 1; }
+.bhop-speed small { font-size: 0.9rem; font-weight: 400; }
+.bhop-stats { margin-top: 0.5rem; white-space: pre; }
+.bhop-graph { display: block; margin-top: 0.6rem; }
+.bhop-message { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); padding: 0.2rem 0.7rem; background: var(--highlight); color: var(--on-highlight); font-size: 1.2rem; font-weight: 700; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.bhop-message.bhop-shown { opacity: 1; }
+.bhop-crosshair { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; pointer-events: none; }
+.bhop-crosshair::before, .bhop-crosshair::after { content: ''; position: absolute; background: var(--highlight); }
+[data-theme='light'] .bhop-crosshair::before, [data-theme='light'] .bhop-crosshair::after { background: var(--ink); }
+.bhop-crosshair::before { left: 4px; top: 0; width: 2px; height: 10px; }
+.bhop-crosshair::after { top: 4px; left: 0; width: 10px; height: 2px; }
+
+.bhop-menu { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; overflow-y: auto; background: color-mix(in srgb, var(--page) 82%, transparent); cursor: pointer; }
+.bhop-menu[hidden] { display: none; }
+.bhop-card { width: min(24rem, 100%); display: grid; gap: 0.9rem; padding: 1.25rem; background: var(--page); border: 1px solid var(--line); cursor: default; }
+.bhop-card h2 { font-family: inherit; font-size: 1.4rem; letter-spacing: 0; }
+.bhop-card p { color: var(--support); line-height: 1.7; }
+.bhop-card kbd { font-family: inherit; border: 1px solid var(--line); padding: 0 0.3em; color: var(--ink); }
+.bhop-settings { display: grid; gap: 0.8rem; padding-block: 0.25rem; }
+.bhop-settings label, .bhop-label { display: grid; gap: 0.25rem; font-weight: 600; grid-template-columns: 1fr auto; }
+.bhop-settings label input[type='range'] { grid-column: 1 / -1; width: 100%; accent-color: var(--ink); }
+.bhop-settings .bhop-value { color: var(--support); font-weight: 400; font-variant-numeric: tabular-nums; }
+.bhop-settings label.bhop-check { display: flex; align-items: center; gap: 0.5rem; }
+.bhop-check input { accent-color: var(--ink); width: 1rem; height: 1rem; }
+.bhop-looks { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+.bhop-card button { padding: 0.45rem 0.8rem; background: none; border: 1px solid var(--line); border-radius: 0; }
+.bhop-card button:hover, .bhop-card button[aria-pressed='true'] { background: var(--highlight); color: var(--on-highlight); border-color: var(--highlight); }
+.bhop-card .bhop-play { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 700; padding-block: 0.7rem; }
+.bhop-hint { font-size: 0.8rem; }
