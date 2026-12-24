@@ -43,6 +43,7 @@ const suggestions = ['help', 'highlight blue', 'migrate', 'lamp'];
   const lamp = element('lamp');
   const history: string[] = [];
   let recall = 0;
+  let playing = false;
 
   function go(id: string, reply: string) {
     const target = document.getElementById(id);
@@ -118,6 +119,26 @@ const suggestions = ['help', 'highlight blue', 'migrate', 'lamp'];
     ls: { run: () => 'work  record  projects  toolkit  about  contact  client-names.txt' },
     cat: { run: (file) => (file === 'client-names.txt' ? '██████████\n████████████████\n███████' : 'No such file. Also, no cats.') },
     rm: { run: () => 'I keep a rollback plan for exactly this.' },
+    bhop: {
+      run: () => {
+        if (!matchMedia('(any-pointer: fine)').matches) return 'bhop needs a keyboard and mouse. Try it on a computer.';
+        if (playing) return '';
+        playing = true;
+        // The game is only downloaded by people who ask for it.
+        import('../scripts/bhop/game')
+          .then(({ startBhop }) => startBhop())
+          .then(({ time, best, newBest }) => {
+            const bestLine = best ? `Your best is ${best.toFixed(2)}s.` : 'Type bhop to try again.';
+            print(time === null ? `No finish this time. ${bestLine}` : newBest ? `Finished in ${time.toFixed(2)}s. New best!` : `Finished in ${time.toFixed(2)}s. ${bestLine}`);
+          })
+          .catch(() => print('bhop didn’t load. Check your connection and try again.'))
+          .finally(() => {
+            playing = false;
+            log.scrollTop = log.scrollHeight;
+          });
+        return 'Loading bhop…';
+      },
+    },
     exit: {
       run: () => {
         open(false);
